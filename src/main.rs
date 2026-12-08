@@ -1,53 +1,82 @@
-use clap::{Args, Parser, Subcommand, ValueEnum};
-use hidapi::HidApi;
+use clap::{Parser, Subcommand};
+use hidapi::{HidApi};
 
 mod payload;
 
+use payload::{Payload, PayloadError};
+
+#[derive(Parser)]
+#[command(version, about, long_about = None)]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Put the DuckyPad to sleep
+Sleep,
+
+    /// Wake the DuckyPad from sleep
+    Wake,
+
+    /// Switch to the previous profile
+    Prev,
+
+    /// Switch to the next profile
+    Next,
+
+    /// Change the color of an LED
+    Led {
+        index: u8,
+        r: u8,
+        g: u8,
+        b: u8
+    }
+}
+
 fn main() {
-    match HidApi::new() {
-        Ok(api) => {
-            for d in api.device_list() {
-                let v_id = 0x0483;
-                let p_id = 0xd11d;
-                let u_id = 0x3a;
-                if d.vendor_id() == v_id && d.product_id() == p_id && d.usage() == u_id {
-                    let dpad = match d.open_device(&api) {
-                        Ok(dev) => dev,
-                        Err(e) => {
-                            println!("Couldnt open ducky: {e}");
-                            break
-                        }
-                    };
+    let cli = Cli::parse();
 
-                    let sleep_msg = ducky_msg();
-
-                    match dpad.write(&sleep_msg) {
-                        Ok(bytes_written) => println!("Wrote {bytes_written} bytes"),
-                        Err(e) => {
-                            println!("Failed to write: {e}");
-                            break
-                        }
-                    };
-
-                    // let mut ret_b = [0u8; 100];
-                    // let read_result = match dpad.read(&mut ret_b) {
-                    //     Ok(res) => {
-                    //         println!("Read {res} bytes");
-                    //         res
-                    //     },
-                    //     Err(e) => {
-                    //         println!("Failed to read: {e}");
-                    //         break
-                    //     }
-                    // };
-                    //
-                    // println!("ret_b: {:?}", ret_b);
-                }
-            }
-        },
+    let hid = match HidApi::new() {
+        Ok(api) => api,
         Err(e) => {
-            println!("Err: {e}")
+            println!("HidApi error: {e}");
+            std::process::exit(1)
         }
+    };
+
+    let duckypad = hid.device_list()
+        .find(|d| d.vendor_id() == 0x0483 && d.product_id() == 0xd11d && d.usage() == 0x3a)
+        .expect("DuckPad Pro not found!")
+        .open_device(&hid)
+        .expect("Could not open HID");
+
+    let payload = match &cli.command {
+        Commands::Sleep => Payload::sleep(),
+        Commands::Wake => Payload::wake(),
+        Commands::Prev => Payload::prev(),
+        Commands::Next => Payload::next(),
+        Commands::Led { index, r, g, b } => Payload::set_rgb(*index, (*r, *g, *b))
+    };
+
+    let payload = match payload {
+        Ok(payload) => payload,
+        Err(e) => {
+            let msg = match e {
+                PayloadError::ProfileIndexOOB => "Profile index must be between 1 and 64",
+                PayloadError::ProfileName => "Profile name not found",
+                PayloadError::LEDIndexOOB => "LED index must be between 0 and 19"
+            };
+
+            println!("Error: {msg}");
+            std::process::exit(1)
+        }
+    };
+
+    match duckypad.write(&payload.bytes()) {
+        Ok(_) => println!("Payload sent"),
+        Err(e) => println!("Failed to write: {e}")
     }
 }
 
