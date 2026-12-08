@@ -1,4 +1,4 @@
-struct Payload([u8; 64]);
+pub struct Payload([u8; 64]);
 
 impl Payload {
     fn new() -> Self {
@@ -19,11 +19,17 @@ impl Payload {
         Payload::new().set(2, value)
     }
 
-    pub fn query() -> Self {
-        Self::new()
+    pub fn bytes(self) -> [u8; 64] {
+        self.0
+    }
+
+    pub fn query() -> Result<Self, PayloadError> {
+        Ok(Self::new())
     }
 
     pub fn goto_number(profile: u8) -> Result<Self, PayloadError> {
+        // TODO what does a 1-indexed profile id even mean??
+        // is this even a valid check?
         if profile == 0 {
             return Err(PayloadError::ProfileIndexOOB)
         }
@@ -31,12 +37,12 @@ impl Payload {
         Ok(Self::cmd(0x1).set(3, profile))
     }
 
-    pub fn prev() -> Self {
-        Self::cmd(0x2)
+    pub fn prev() -> Result<Self, PayloadError> {
+        Ok(Self::cmd(0x2))
     }
 
-    pub fn next() -> Self {
-        Self::cmd(0x3)
+    pub fn next() -> Result<Self, PayloadError> {
+        Ok(Self::cmd(0x3))
     }
 
     pub fn set_rgb(led: u8, rgb: (u8, u8, u8)) -> Result<Self, PayloadError> {
@@ -53,16 +59,16 @@ impl Payload {
         )
     }
 
-    pub fn reset() -> Self {
-        Self::cmd(0x14)
+    pub fn reset() -> Result<Self, PayloadError> {
+        Ok(Self::cmd(0x14))
     }
 
-    pub fn sleep() -> Self {
-        Self::cmd(0x15)
+    pub fn sleep() -> Result<Self, PayloadError> {
+        Ok(Self::cmd(0x15))
     }
 
-    pub fn wake() -> Self {
-        Self::cmd(0x16)
+    pub fn wake() -> Result<Self, PayloadError> {
+        Ok(Self::cmd(0x16))
     }
 
     // TODO
@@ -80,18 +86,19 @@ impl Payload {
         todo!()
     }
 
-    pub fn rtc(utc: (u8, u8, u8, u8), offset: (u8, u8)) -> Self {
-        Self::cmd(0x1A)
+    pub fn rtc(utc: (u8, u8, u8, u8), offset: (u8, u8)) -> Result<Self, PayloadError> {
+        Ok(Self::cmd(0x1A)
             .set(3, utc.0)
             .set(4, utc.1)
             .set(5, utc.2)
             .set(6, utc.3)
             .set(7, offset.0)
             .set(8, offset.1)
+        )
     }
 }
 
-enum PayloadError {
+pub enum PayloadError {
     ProfileIndexOOB,
     ProfileName,
     LEDIndexOOB,
