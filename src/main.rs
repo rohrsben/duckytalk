@@ -14,8 +14,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Query the DuckyPad settings
+    Query,
+
     /// Put the DuckyPad to sleep
-Sleep,
+    Sleep,
 
     /// Wake the DuckyPad from sleep
     Wake,
@@ -32,7 +35,17 @@ Sleep,
         r: u8,
         g: u8,
         b: u8
-    }
+    },
+
+    /// Perform a software reset
+    Reset,
+
+    /// Go to a profile by index
+    ByIndex {
+        profile: u8,
+    },
+
+
 }
 
 fn main() {
@@ -53,11 +66,14 @@ fn main() {
         .expect("Could not open HID");
 
     let payload = match &cli.command {
+        Commands::Query => Payload::query(),
         Commands::Sleep => Payload::sleep(),
         Commands::Wake => Payload::wake(),
         Commands::Prev => Payload::prev(),
         Commands::Next => Payload::next(),
-        Commands::Led { index, r, g, b } => Payload::set_rgb(*index, (*r, *g, *b))
+        Commands::Led { index, r, g, b } => Payload::set_rgb(index, (r, g, b)),
+        Commands::Reset => Payload::reset(),
+        Commands::ByIndex { profile } => Payload::goto_number(profile),
     };
 
     let payload = match payload {
@@ -74,7 +90,7 @@ fn main() {
         }
     };
 
-    let result = duckypad.write(&payload.bytes());
+    let result = duckypad.write(&payload);
     if let Err(e) = result {
         println!("Failed to deliver payload: {e}");
         std::process::exit(1)
