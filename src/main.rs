@@ -74,9 +74,10 @@ fn main() {
         }
     };
 
-    match duckypad.write(&payload.bytes()) {
-        Ok(_) => println!("Payload sent"),
-        Err(e) => println!("Failed to write: {e}")
+    let result = duckypad.write(&payload.bytes());
+    if let Err(e) = result {
+        println!("Failed to deliver payload: {e}");
+        std::process::exit(1)
     }
 }
 
