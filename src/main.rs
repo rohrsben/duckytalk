@@ -1,17 +1,7 @@
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use hidapi::HidApi;
 
-fn ducky_msg() -> [u8; 64] {
-    let mut bytes = [0u8; 64];
-
-    // first actual byte is for hidapi crate, ignore it and consider the other 64 bytes
-    bytes[0] = 5;
-    // first byte is always 0x05
-
-    // command value
-    bytes[2] = 0x15;
-
-    bytes
-}
+mod payload;
 
 fn main() {
     match HidApi::new() {
