@@ -15,22 +15,23 @@ impl Payload {
         self
     }
 
+    fn mutate(&mut self, index: usize, value: u8) {
+        self.0[index] = value
+    }
+
     fn cmd(value: u8) -> Self {
         Payload::new().set(2, value)
     }
 
-    pub fn query() -> Result<Self, PayloadError> {
-        Ok(Self::new())
-    }
-
-    pub fn goto_number(profile: &u8) -> Result<Self, PayloadError> {
+    // === USED IN CLI ===
+    pub fn by_index(profile: u8) -> Result<Self, PayloadError> {
         // TODO what does a 1-indexed profile id even mean??
         // is this even a valid check?
-        if *profile == 0 {
+        if profile == 0 {
             return Err(PayloadError::ProfileIndexOOB)
         }
 
-        Ok(Self::cmd(0x1).set(3, *profile))
+        Ok(Self::cmd(0x1).set(3, profile))
     }
 
     pub fn prev() -> Result<Self, PayloadError> {
@@ -39,20 +40,6 @@ impl Payload {
 
     pub fn next() -> Result<Self, PayloadError> {
         Ok(Self::cmd(0x3))
-    }
-
-    pub fn set_rgb(led: &u8, rgb: (&u8, &u8, &u8)) -> Result<Self, PayloadError> {
-        if *led > 19 {
-            return Err(PayloadError::LEDIndexOOB)
-        }
-
-        Ok(
-            Self::cmd(0x4)
-                .set(3, *led)
-                .set(4, *rgb.0)
-                .set(5, *rgb.1)
-                .set(6, *rgb.2)
-        )
     }
 
     pub fn reset() -> Result<Self, PayloadError> {
@@ -67,31 +54,24 @@ impl Payload {
         Ok(Self::cmd(0x16))
     }
 
-    // TODO
-    pub fn goto_name() -> Result<Self, PayloadError> {
-        todo!()
+    pub fn by_name(profile: Vec<String>) -> Result<Self, PayloadError> {
+        let bytes = profile.join(" ").into_bytes();
+        if !bytes.iter().all(|c| c.is_ascii()) {
+            return Err(PayloadError::ProfileNameNonASCII);
+        }
+        if bytes.len() > 60 {
+            return Err(PayloadError::ProfileNameTooLong);
+        }
+
+        let mut payload = Payload::cmd(0x17);
+        for (i, c) in bytes.iter().enumerate() {
+            payload.mutate(i + 3, *c);
+        }
+
+        Ok(payload)
     }
 
-    // TODO
-    pub fn dump_pgv(index: u8) -> Result<Self, PayloadError> {
-        todo!()
-    }
-
-    // TODO
-    pub fn write_pgv() -> Result<Self, PayloadError> {
-        todo!()
-    }
-
-    pub fn rtc(utc: (u8, u8, u8, u8), offset: (u8, u8)) -> Result<Self, PayloadError> {
-        Ok(Self::cmd(0x1A)
-            .set(3, utc.0)
-            .set(4, utc.1)
-            .set(5, utc.2)
-            .set(6, utc.3)
-            .set(7, offset.0)
-            .set(8, offset.1)
-        )
-    }
+    // === JSON ONLY ===
 }
 
 impl std::ops::Deref for Payload {
@@ -104,8 +84,8 @@ impl std::ops::Deref for Payload {
 
 pub enum PayloadError {
     ProfileIndexOOB,
-    ProfileName,
-    LEDIndexOOB,
+    ProfileNameNonASCII,
+    ProfileNameTooLong
 }
 
 
