@@ -16,9 +16,10 @@ fn main() {
         Err(e) => error_out(format!("HidApi error: {e}")),
     };
 
+    let p_id = if cli.og { 0xd11c } else { 0xd11d };
     let duckypad = hid.device_list()
-        .find(|d| d.vendor_id() == 0x0483 && d.product_id() == 0xd11d && d.usage() == 0x3a)
-        .expect("DuckPad Pro not found!")
+        .find(|d| d.vendor_id() == 0x0483 && d.product_id() == p_id && d.usage() == 0x3a)
+        .expect("DuckyPad not found")
         .open_device(&hid)
         .expect("Could not open HID");
 
@@ -29,7 +30,7 @@ fn main() {
         Command::Next => Payload::next(),
         Command::Reset => Payload::reset(),
         Command::ByIndex { profile } => Payload::by_index(profile),
-        Command::ByName { profile } => Payload::by_name(profile),
+        Command::ByName { profile } => Payload::by_name(profile.join(" ")),
     };
 
     let payload = match payload {

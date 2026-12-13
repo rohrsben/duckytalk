@@ -54,8 +54,8 @@ impl Payload {
         Ok(Self::cmd(0x16))
     }
 
-    pub fn by_name(profile: Vec<String>) -> Result<Self, PayloadError> {
-        let bytes = profile.join(" ").into_bytes();
+    pub fn by_name(profile: String) -> Result<Self, PayloadError> {
+        let bytes = profile.into_bytes();
         if !bytes.iter().all(|c| c.is_ascii()) {
             return Err(PayloadError::ProfileNameNonASCII);
         }
@@ -65,6 +65,7 @@ impl Payload {
 
         let mut payload = Payload::cmd(0x17);
         for (i, c) in bytes.iter().enumerate() {
+            // add 3 to not overwrite the existing stuff
             payload.mutate(i + 3, *c);
         }
 
