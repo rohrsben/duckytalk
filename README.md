@@ -1,6 +1,7 @@
 Duckytalk is a program that sends commands to DuckyPads
 
 # Usage
+Whether sending a command via cli or json, if on linux, you'll either need to use `sudo` or add a udev rule to talk to the the device. See [the udev section here](https://dekunukem.github.io/duckyPad-Pro/doc/linux_macos_notes.html#linux) for more info. If using the recommended rules, make sure to add your user to the `plugdev` group.
 ## Cli
 A number of the simpler commands are implemented over the cli: `next`, `prev`, `sleep`, `wake`, `by-index`, `by-name`, `reset`
 
