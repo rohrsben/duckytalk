@@ -2,18 +2,18 @@ Duckytalk is a program that sends commands to DuckyPads
 
 # Roadmap
 - Implement reading from device
-- Add 'serial' flag and subcommand for listing all connected dpads
 
 # Installation
 - Nix: add this repo to your flake inputs
 - Native: currently not on cargo, so clone the repo and run `cargo install`
 
 # Usage
+If you only have one DuckyPad, just run some commands. If you have only one of each gen, add an `--og` or `--pro` flag. If you have many, check the serial numbers using `duckytalk --list` and then target specific DuckyPads using `duckytalk --serial <serial number>`.
+
 Whether sending a command via cli or json, if on linux, you'll either need to use `sudo` or add a udev rule to talk to the the device. See [the udev section here](https://dekunukem.github.io/duckyPad-Pro/doc/linux_macos_notes.html#linux) for more info. If using the recommended rules, make sure to add your user to the `plugdev` group.
+
 ## Cli
 A number of the simpler commands are implemented over the cli: `next`, `prev`, `sleep`, `wake`, `by-index`, `by-name`, `reset`
-
-By default, `duckytalk` looks for a DuckyPad Pro. You can pass the `--og` flag to search for an original DuckyPad instead.
 
 See the help menu for a full explanation.
 
