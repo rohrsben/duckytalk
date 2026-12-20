@@ -12,7 +12,7 @@ See the help menu for a full explanation.
 Example: `duckytalk sleep`
 
 ## Json
-All commands are implemented via json when piped via stdin. See the [official hid api](https://github.com/duckyPad/duckyPad-Profile-Autoswitcher/blob/master/HID_details.md) for usage details and why you might want to do this.
+All commands are implemented via json when piped via stdin. See the [official hid api](https://github.com/duckyPad/duckyPad-Profile-Autoswitcher/blob/master/HID_details.md) for usage details and why you might want to use some of these.
 Responses from the duckypad are not yet implemented (check back after christmas), but will be in json as well.
 - No-arg commands: `next`, `prev`, `query`, `sleep`, `wake`
   - Example with next: `echo '{"command": "next"}' | duckytalk`
