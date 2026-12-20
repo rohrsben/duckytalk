@@ -3,9 +3,21 @@ use clap::{Parser, Subcommand};
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
 pub struct Cli {
-    /// Operate on an OG DuckyPad instead of the Pro
+    /// Search for an OG DuckyPad. Mutually exclusive with --pro
     #[arg(long)]
     pub og: bool,
+
+    /// Search for a DuckyPad Pro. Mutually exclusive with --og
+    #[arg(long, conflicts_with = "og")]
+    pub pro: bool,
+
+    /// Specify a serial number (for if you have multiple OGs or Pros)
+    #[arg(long)]
+    pub serial: Option<String>,
+
+    /// List all connected DuckyPads and their serials and exit
+    #[arg(long)]
+    pub list: bool,
 
     /// The command to send to the DuckyPad
     #[command(subcommand)]

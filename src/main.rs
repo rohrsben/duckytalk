@@ -14,13 +14,30 @@ fn main() -> Result<()> {
     let stdin = io::stdin();
     let cli = Cli::parse();
     let hid = HidApi::new()?;
-
-    let p_id = if cli.og { 0xd11c } else { 0xd11d };
     let (v_id, usage) = (0x0483, 0x3a);
 
+    if cli.list {
+        for d in hid.device_list() {
+            if d.vendor_id() == v_id && d.usage() == usage {
+                match d.product_id() {
+                    0xd11c => println!("OG DuckyPad, serial {}", d.serial_number().unwrap_or("<No Serial>")),
+                    0xd11d => println!("DuckyPad Pro, serial {}", d.serial_number().unwrap_or("<No Serial>")),
+                    _ => println!("A mysterious new dekuNukem product???")
+                }
+            }
+        }
+        std::process::exit(0)
+    }
+
+    let p_id = if cli.og { 0xd11c } else { 0xd11d };
+    let p_filter = cli.og || cli.pro;
+
     let duckypad = hid.device_list()
-        .find(|d| d.vendor_id() == v_id && d.product_id() == p_id && d.usage() == usage)
-        .expect("DuckyPad not found in device list")
+        .filter(|d| d.vendor_id() == v_id && d.usage() == usage)
+        .filter(|d| if p_filter { d.product_id() == p_id } else { true })
+        .filter(|d| { if let Some(ref s) = cli.serial { s == d.serial_number().unwrap() } else { true } })
+        .next()
+        .expect("Specified DuckyPad not found in device list")
         .open_device(&hid)?;
 
     
