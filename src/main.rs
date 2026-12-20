@@ -1,54 +1,60 @@
 use clap::{Parser};
 use hidapi::{HidApi};
+use std::io::{self, IsTerminal};
+use anyhow::{Result, bail};
 
 mod payload;
-mod receive;
 mod cli;
+mod json;
 
-use payload::{Payload, PayloadError};
+use payload::Payload;
 use cli::{Cli, Command};
 
-fn main() {
+fn main() -> Result<()> {
+    let stdin = io::stdin();
     let cli = Cli::parse();
-
-    let hid = match HidApi::new() {
-        Ok(api) => api,
-        Err(e) => error_out(format!("HidApi error: {e}")),
-    };
+    let hid = HidApi::new()?;
 
     let p_id = if cli.og { 0xd11c } else { 0xd11d };
+    let (v_id, usage) = (0x0483, 0x3a);
+
     let duckypad = hid.device_list()
-        .find(|d| d.vendor_id() == 0x0483 && d.product_id() == p_id && d.usage() == 0x3a)
-        .expect("DuckyPad not found")
-        .open_device(&hid)
-        .expect("Could not open HID");
+        .find(|d| d.vendor_id() == v_id && d.product_id() == p_id && d.usage() == usage)
+        .expect("DuckyPad not found in device list")
+        .open_device(&hid)?;
 
-    let payload = match cli.command {
-        Command::Sleep => Payload::sleep(),
-        Command::Wake => Payload::wake(),
-        Command::Prev => Payload::prev(),
-        Command::Next => Payload::next(),
-        Command::Reset => Payload::reset(),
-        Command::ByIndex { profile } => Payload::by_index(profile),
-        Command::ByName { profile } => Payload::by_name(profile.join(" ")),
+    
+    let payload = if stdin.is_terminal() {
+        let command = match cli.command {
+            Some(c) => c,
+            None => bail!("Command is required if not piping in json")
+        };
+
+        match command {
+            Command::ByIndex { profile } => {
+                if profile == 0 || profile > 64 {
+                    bail!("Profile index must be between 1 and 64 (inclusive)");
+                }
+            }
+            Command::ByName { ref profile } => {
+                for s in profile {
+                    if !s.is_ascii() {
+                        bail!("Profile name must be ASCII-only");
+                    }
+                }
+            }
+            _ => ()
+        }
+
+        Payload::via_cli(command)
+    } else {
+        let mut input = String::new();
+        stdin.read_line(&mut input)?;
+        let command = json::parse(&input)?;
+
+        Payload::via_json(command)
     };
 
-    let payload = match payload {
-        Ok(payload) => payload,
-        Err(e) => match e {
-            PayloadError::ProfileIndexOOB => error_out("Profile index must be between 1 and 64"),
-            PayloadError::ProfileNameNonASCII => error_out("Profile name must be ASCII-only"),
-            PayloadError::ProfileNameTooLong => error_out("Profile name must be 60 characters or fewer")
-        },
-    };
-
-    let send_result = duckypad.write(&payload);
-    if let Err(e) = send_result {
-        error_out(format!("Failed to send command: {e}"));
-    }
-}
-
-fn error_out<T: AsRef<str> + std::fmt::Display>(msg: T) -> ! {
-    println!("{msg}");
-    std::process::exit(1);
+    let _send_result = duckypad.write(&payload)?;
+    Ok(())
 }
