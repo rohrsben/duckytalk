@@ -1,1 +1,75 @@
+Duckytalk is a program that sends commands to DuckyPads
 
+# Usage
+## Cli
+A number of the simpler commands are implemented over the cli: `next`, `prev`, `sleep`, `wake`, `by-index`, `by-name`, `reset`
+
+By default, `duckytalk` looks for a DuckyPad Pro. You can pass the `--og` flag to search for an original DuckyPad instead.
+
+See the help menu for a full explanation.
+
+Example: `duckytalk sleep`
+
+## Json
+All commands are implemented via json when piped via stdin. See the [official hid api](https://github.com/duckyPad/duckyPad-Profile-Autoswitcher/blob/master/HID_details.md) for usage details and why you might want to do this.
+Responses from the duckypad are not yet implemented (check back after christmas), but will be in json as well.
+- No-arg commands: `next`, `prev`, `query`, `sleep`, `wake`
+  - Example with next: `echo '{"command": "next"}' | duckytalk`
+ 
+- `by-index`: switch to a profile using its index
+```
+{
+  "command": "by-index",
+  "profile": 5
+}
+```
+
+- `by-name`: switch to a profile using its name
+```
+{
+  "command": "by-name",
+  "profile": "Firefox"
+}
+```
+
+- `dump`: dump the duckypad's global values
+```
+{
+  "command": "dump",
+  "index": 2
+}
+```
+
+- `reset`: reset the ducky pad, optionally in usb-mount mode
+```
+{
+  "command": "reset",
+  "msc": true // defaults to false if omitted
+}
+```
+
+- `rgb`: change the color of an led
+```
+{
+  "command": "rgb",
+  "led": 0,
+  "rgb": [255, 0, 0]
+}
+```
+
+- `rtc`: set the duckypad's real time clock
+```
+{
+  "command": "rtc",
+  "time": 1797746440,
+  "offset": 0
+}
+```
+
+- `write`: write a value to a PGV
+```
+{
+  "command": "write",
+  "index": 10,
+  "values": [ 1, 1, 2, 3 ] // see the link above to understand why this is a list
+}
