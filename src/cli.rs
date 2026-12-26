@@ -19,6 +19,10 @@ pub struct Cli {
     #[arg(long)]
     pub list: bool,
 
+    /// Don't output anything
+    #[arg(short, long)]
+    pub quiet: bool,
+
     /// The command to send to the DuckyPad
     #[command(subcommand)]
     pub command: Option<Command>

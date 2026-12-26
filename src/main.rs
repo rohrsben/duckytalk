@@ -6,15 +6,26 @@ use anyhow::{Result, bail};
 mod payload;
 mod cli;
 mod json;
+mod response;
 
 use payload::Payload;
 use cli::{Cli, Command};
+use response::ResponseType;
+
 
 fn main() -> Result<()> {
     let stdin = io::stdin();
     let cli = Cli::parse();
     let hid = HidApi::new()?;
     let (v_id, usage) = (0x0483, 0x3a);
+    macro_rules! quiet_bail {
+        ($msg:tt) => {
+            match cli.quiet {
+                true => std::process::exit(1),
+                false => bail!($msg)
+            }
+        };
+    }
 
     if cli.list {
         for d in hid.device_list() {
@@ -41,22 +52,22 @@ fn main() -> Result<()> {
         .open_device(&hid)?;
 
     
-    let payload = if stdin.is_terminal() {
+    let (payload, mut response) = if stdin.is_terminal() {
         let command = match cli.command {
             Some(c) => c,
-            None => bail!("Command is required if not piping in json")
+            None => quiet_bail!("Command is required if not piping in json")
         };
 
         match command {
             Command::ByIndex { profile } => {
                 if profile == 0 || profile > 64 {
-                    bail!("Profile index must be between 1 and 64 (inclusive)");
+                    quiet_bail!("Profile index must be between 1 and 64 (inclusive)")
                 }
             }
             Command::ByName { ref profile } => {
                 for s in profile {
                     if !s.is_ascii() {
-                        bail!("Profile name must be ASCII-only");
+                        quiet_bail!("Profile name must be ASCII-only")
                     }
                 }
             }
@@ -72,6 +83,25 @@ fn main() -> Result<()> {
         Payload::via_json(command)
     };
 
-    let _send_result = duckypad.write(&payload)?;
+    match duckypad.write(&payload) {
+        Err(e) => quiet_bail!("{e}"),
+        _ => ()
+    }
+
+    if response.typ != ResponseType::None {
+        match duckypad.read(&mut response) {
+            Err(e) => quiet_bail!("{e}"),
+            _ => ()
+        }
+    }
+
+    let (report, success) = response.report();
+    if cli.quiet || stdin.is_terminal() {
+        if success { std::process::exit(0) } else { std::process::exit(1) }
+    } else {
+        println!("{}", report.to_string())
+    }
+    
     Ok(())
 }
+

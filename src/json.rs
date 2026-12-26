@@ -35,7 +35,7 @@ pub enum JsonCommand {
     },
     Rtc {
         time: u32,
-        offset: (u8, u8)
+        offset: u16
     },
     Write {
         index: u8,

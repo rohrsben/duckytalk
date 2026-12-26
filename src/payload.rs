@@ -1,38 +1,39 @@
 use crate::cli::Command;
 use crate::json::JsonCommand;
+use crate::response::Response;
 
 pub struct Payload([u8; 64]);
 
 impl Payload {
-    pub fn via_cli(command: Command) -> Self {
+    pub fn via_cli(command: Command) -> (Self, Response) {
         match command {
-            Command::Next  => Self::next(),
-            Command::Prev  => Self::prev(),
-            Command::Sleep => Self::sleep(),
-            Command::Wake  => Self::wake(),
+            Command::Next  => (Self::next(), Response::simple()),
+            Command::Prev  => (Self::prev(), Response::simple()),
+            Command::Sleep => (Self::sleep(), Response::simple()),
+            Command::Wake  => (Self::wake(), Response::simple()),
 
-            Command::ByIndex { profile } => Self::by_index(profile),
-            Command::ByName  { profile } => Self::by_name(profile.join(" ")),
-            Command::Reset   { msc     } => Self::reset(msc),
+            Command::ByIndex { profile } => (Self::by_index(profile), Response::simple()),
+            Command::ByName  { profile } => (Self::by_name(profile.join(" ")), Response::simple()),
+            Command::Reset   { msc     } => (Self::reset(msc), Response::none()),
         }
     }
 
-    pub fn via_json(json: JsonCommand) -> Self {
+    pub fn via_json(json: JsonCommand) -> (Self, Response) {
         match json {
-            JsonCommand::Next  => Self::next(),
-            JsonCommand::Prev  => Self::prev(),
-            JsonCommand::Query => Self::query(),
-            JsonCommand::Sleep => Self::sleep(),
-            JsonCommand::Wake  => Self::wake(),
+            JsonCommand::Next  => (Self::next(), Response::simple()),
+            JsonCommand::Prev  => (Self::prev(), Response::simple()),
+            JsonCommand::Query => (Self::query(), Response::query()),
+            JsonCommand::Sleep => (Self::sleep(), Response::simple()),
+            JsonCommand::Wake  => (Self::wake(), Response::simple()),
 
-            JsonCommand::ByIndex { profile } => Self::by_index(profile),
-            JsonCommand::ByName  { profile } => Self::by_name(profile),
-            JsonCommand::Dump    { index   } => Self::dump(index),
-            JsonCommand::Reset   { msc     } => Self::reset(msc),
+            JsonCommand::ByIndex { profile } => (Self::by_index(profile), Response::simple()),
+            JsonCommand::ByName  { profile } => (Self::by_name(profile), Response::simple()),
+            JsonCommand::Dump    { index   } => (Self::dump(index), Response::dump(index)),
+            JsonCommand::Reset   { msc     } => (Self::reset(msc), Response::none()),
 
-            JsonCommand::Rgb   { led,   rgb    } => Self::rgb(led, rgb),
-            JsonCommand::Rtc   { time,  offset } => Self::rtc(time, offset),
-            JsonCommand::Write { index, values } => Self::write(index, values)
+            JsonCommand::Rgb   { led,   rgb    } => (Self::rgb(led, rgb), Response::simple()),
+            JsonCommand::Rtc   { time,  offset } => (Self::rtc(time, offset), Response::simple()),
+            JsonCommand::Write { index, values } => (Self::write(index, values), Response::simple()),
         }
     }
 
@@ -107,15 +108,16 @@ impl Payload {
         payload
     }
 
-    fn rtc(time: u32, offset: (u8, u8)) -> Self {
+    fn rtc(time: u32, offset: u16) -> Self {
         let time = time.to_le_bytes();
+        let offset = offset.to_le_bytes();
         Payload::cmd(0x1a)
             .set(3, time[0])
             .set(4, time[1])
             .set(5, time[2])
             .set(6, time[3])
-            .set(7, offset.0)
-            .set(8, offset.1)
+            .set(7, offset[0])
+            .set(8, offset[1])
     }
 
     // === UTILITY METHODS ===
