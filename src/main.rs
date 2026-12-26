@@ -2,6 +2,7 @@ use clap::{Parser};
 use hidapi::{HidApi};
 use std::io::{self, IsTerminal};
 use anyhow::{Result, bail};
+use serde_json::json;
 
 mod payload;
 mod cli;
@@ -79,6 +80,19 @@ fn main() -> Result<()> {
         let mut input = String::new();
         stdin.read_line(&mut input)?;
         let command = json::parse(&input)?;
+
+        match &command {
+            json::JsonCommand::Write { index: _, values } => {
+                if values.len() > 15 {
+                    let json_msg = json!({
+                        "error": "Must be <= 15 values"
+                    });
+                    quiet_bail!("{json_msg}")
+                }
+            }
+
+            _ => ()
+        }
 
         Payload::via_json(command)
     };
