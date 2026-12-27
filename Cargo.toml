@@ -2,6 +2,14 @@
 name = "duckytalk"
 version = "1.0.1"
 edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/rohrsben/duckytalk"
+homepage = "https://github.com/rohrsben/duckytalk"
+description = "Talk to DuckyPads"
+readme = "README.md"
+categories = ["command-line-utilities"]
+exclude = ["devenv*", "flake*"]
+
 
 [dependencies]
 anyhow = "1.0.105"
