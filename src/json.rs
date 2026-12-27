@@ -3,6 +3,7 @@ use anyhow::Result;
 
 pub fn parse(input: &str) -> Result<JsonCommand> {
     let result: JsonCommand = serde_json::from_str(input)?;
+
     Ok(result)
 }
 
@@ -38,7 +39,6 @@ pub enum JsonCommand {
         offset: u16
     },
     Write {
-        index: u8,
-        values: Vec<u32>
+        globals: Vec<(u8, u32)>
     },
 }

@@ -47,16 +47,16 @@ impl Response {
             ResponseType::Dump(index) => {
                 let mut globals = Vec::new();
 
-                for i in 0..=14 {
+                let max = std::cmp::min(15, 32 - index) as usize;
+                for i in 0..max {
                     let (start, end) = (i*4 + 3, i*4 + 6);
                     let g = u32::from_le_bytes(buf[start..=end].try_into().unwrap());
-                    globals.push(g);
+                    globals.push((i + index as usize, g));
                 }
 
                 success = buf[2] == 0;
                 json!({
                     "success": success,
-                    "index": index,
                     "globals": globals
                 })
             }

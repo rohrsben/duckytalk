@@ -78,12 +78,11 @@ All commands are implemented via json when piped via stdin. See the [official hi
   ```
   {
     "success": bool,
-    "index": u8,
-    "globals": [ list of u32 ], fifteen u32s starting from index
+    "globals": [
+      list of [u8, u32], u8 is the PGV index and u32 is the value
+    ]
   }
   ```
-
-  Note that there are always 15 numbers in `globals`, even if this would extend past the DuckyPad's 32 global values. No error is provided if the index or any returned values are out of bounds.
 </details>
 
 <details>
@@ -157,8 +156,9 @@ All commands are implemented via json when piped via stdin. See the [official hi
   ```
     {
       "command": "write",
-      "index": u8, first index to write to
-      "values": [ list of u32 ], 1-15 values inclusive 
+      "globals": [
+        list of [ u8, u32 ], u8 is the PGV index to write and u32 is the value
+      ]
     }
   ```
 

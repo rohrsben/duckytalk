@@ -2,6 +2,7 @@ use crate::cli::Command;
 use crate::json::JsonCommand;
 use crate::response::Response;
 
+#[derive(Debug)]
 pub struct Payload([u8; 64]);
 
 impl Payload {
@@ -33,7 +34,7 @@ impl Payload {
 
             JsonCommand::Rgb   { led,   rgb    } => (Self::rgb(led, rgb), Response::simple()),
             JsonCommand::Rtc   { time,  offset } => (Self::rtc(time, offset), Response::simple()),
-            JsonCommand::Write { index, values } => (Self::write(index, values), Response::simple()),
+            JsonCommand::Write { globals } => (Self::write(globals), Response::simple()),
         }
     }
 
@@ -96,12 +97,13 @@ impl Payload {
             .set(3, index)
     }
 
-    fn write(index: u8, values: Vec<u32>) -> Self {
-        let mut payload = Payload::cmd(0x19).set(3, index + 128);
+    fn write(globals: Vec<(u8, u32)>) -> Self {
+        let mut payload = Payload::cmd(0x19);
 
-        for (i, v) in values.iter().enumerate() {
-            for (j, b) in v.to_le_bytes().iter().enumerate() {
-                payload.mutate(i*4 + j + 4, *b);
+        for (i, (index, value)) in globals.iter().enumerate() {
+            payload.mutate(i*5 + 3, index + 128);
+            for (j, b) in value.to_le_bytes().iter().enumerate() {
+                payload.mutate(i*5 + j + 4, *b);
             }
         }
 

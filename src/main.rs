@@ -1,7 +1,7 @@
 use clap::{Parser};
 use hidapi::{HidApi};
 use std::io::{self, IsTerminal};
-use anyhow::{Result, bail};
+use anyhow::Result;
 use serde_json::json;
 
 mod payload;
@@ -12,6 +12,7 @@ mod response;
 use payload::Payload;
 use cli::{Cli, Command};
 use response::ResponseType;
+use json::JsonCommand;
 
 
 fn main() -> Result<()> {
@@ -20,12 +21,13 @@ fn main() -> Result<()> {
     let hid = HidApi::new()?;
     let (v_id, usage) = (0x0483, 0x3a);
     macro_rules! quiet_bail {
-        ($msg:tt) => {
-            match cli.quiet {
-                true => std::process::exit(1),
-                false => bail!($msg)
+        ($msg:tt) => {{
+            if !cli.quiet {
+                eprintln!($msg);
             }
-        };
+
+            std::process::exit(1);
+        }};
     }
 
     if cli.list {
@@ -82,10 +84,24 @@ fn main() -> Result<()> {
         let command = json::parse(&input)?;
 
         match &command {
-            json::JsonCommand::Write { index: _, values } => {
-                if values.len() > 15 {
+            JsonCommand::Write { globals } => {
+                if globals.len() > 15 {
                     let json_msg = json!({
                         "error": "Must be <= 15 values"
+                    });
+                    quiet_bail!("{json_msg}")
+                }
+                if globals.iter().any(|(index, _)| *index > 31) {
+                    let json_msg = json!({
+                        "error": "PGV index must be in 0-31"
+                    });
+                    quiet_bail!("{json_msg}")
+                }
+            }
+            JsonCommand::Dump { index } => {
+                if *index > 31 {
+                    let json_msg = json!({
+                        "error": "PGV index must be in 0-31"
                     });
                     quiet_bail!("{json_msg}")
                 }
