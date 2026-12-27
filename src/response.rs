@@ -76,8 +76,8 @@ impl Response {
                     "fw_patch": buf[5],
                     "hw_revision": buf[6],
                     "serial": serial,
-                    "profile_index": buf[11],
-                    "sleeping": buf[12] != 0,
+                    "profile": buf[11],
+                    "asleep": buf[12] != 0,
                     "rtc_offset": offset,
                     "rtc_timestamp": timestamp
                 })
