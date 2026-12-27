@@ -2,7 +2,7 @@ Duckytalk is a program that sends commands to DuckyPads
 
 # Installation
 - Nix: add this repo to your flake inputs
-- Native: currently not on cargo, so clone the repo and run `cargo install`
+- Cargo: `cargo install duckytalk`
 
 # Usage
 If you only have one DuckyPad, just run some commands. If you have only one of each gen, add an `--og` or `--pro` flag. If you have many, check the serial numbers using `duckytalk --list` and then target specific DuckyPads using `duckytalk --serial <serial number>`.
@@ -26,18 +26,18 @@ All commands are implemented via json when piped via stdin. See the [official hi
   <summary> <code>by-index</code> </summary>
   Usage
   
-  ```jsonc
+  ```
     {
       "command": "by-index",
-      "profile": 1 // u8
+      "profile": u8
     }
   ```
 
   Output
   
-  ```jsonc
+  ```
   {
-    "success": true // bool
+    "success": bool
   }
   ```
 </details>
