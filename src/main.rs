@@ -46,6 +46,7 @@ fn main() -> Result<()> {
     let p_id = if cli.og { 0xd11c } else { 0xd11d };
     let p_filter = cli.og || cli.pro;
 
+    #[allow(clippy::filter_next)] // it just feels cleaner in this specific case
     let duckypad = hid.device_list()
         .filter(|d| d.vendor_id() == v_id && d.usage() == usage)
         .filter(|d| if p_filter { d.product_id() == p_id } else { true })
@@ -98,13 +99,11 @@ fn main() -> Result<()> {
                     quiet_bail!("{json_msg}")
                 }
             }
-            JsonCommand::Dump { index } => {
-                if *index > 31 {
-                    let json_msg = json!({
-                        "error": "PGV index must be in 0-31"
-                    });
-                    quiet_bail!("{json_msg}")
-                }
+            JsonCommand::Dump { index } if *index > 31 => {
+                let json_msg = json!({
+                    "error": "PGV index must be in 0-31"
+                });
+                quiet_bail!("{json_msg}")
             }
 
             _ => ()
@@ -113,23 +112,19 @@ fn main() -> Result<()> {
         Payload::via_json(command)
     };
 
-    match duckypad.write(&payload) {
-        Err(e) => quiet_bail!("{e}"),
-        _ => ()
+    if let Err(e) = duckypad.write(&payload) {
+        quiet_bail!("{e}")
     }
 
-    if response.typ != ResponseType::None {
-        match duckypad.read(&mut response) {
-            Err(e) => quiet_bail!("{e}"),
-            _ => ()
-        }
-    }
+    if response.typ != ResponseType::None && let Err(e) = duckypad.read(&mut response) {
+        quiet_bail!("{e}")
+    };
 
     let (report, success) = response.report();
     if cli.quiet || stdin.is_terminal() {
         if success { std::process::exit(0) } else { std::process::exit(1) }
     } else {
-        println!("{}", report.to_string())
+        println!("{}", report)
     }
     
     Ok(())
