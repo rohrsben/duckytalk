@@ -15,6 +15,7 @@ exclude = ["devenv*", "flake*"]
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 hidapi = "2.6.7"
+rustix = { version = "1.1.7", features = ["event"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 
